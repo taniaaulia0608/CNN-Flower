@@ -10,7 +10,7 @@ import tensorflow as tf
 import matplotlib.pyplot as plt
 
 st.set_page_config(
-    page_title="Deteksi Bunga Layu V3 - UAS CNN",
+    page_title="Deteksi Bunga Layu - UAS CNN",
     page_icon="🌺",
     layout="wide"
 )
@@ -52,6 +52,7 @@ def muat_csv():
     if not os.path.exists(CSV_PATH):
         return pd.DataFrame()
     df = pd.read_csv(CSV_PATH)
+
     for col in ["kondisi_bunga", "label", "kondisi"]:
         if col in df.columns:
             df["_kondisi"] = df[col].astype(str)
@@ -143,31 +144,37 @@ with st.sidebar:
     if len(df) > 0:
         st.metric("Total Data CSV", f"{len(df):,}")
         st.metric("Jenis Bunga", f"{df['_jenis_bunga'].nunique()}")
+    st.divider()
     st.info("UAS Algoritma & Pemrograman\nCNN Klasifikasi Bunga Layu vs Tidak Layu")
 
-st.title("🌺 Aplikasi CNN V3: Deteksi Bunga Layu & Statistik")
-st.caption("Fitur: Upload Banyak Gambar, ZIP Batch, Simulator Kondisi, Perbandingan 2 Gambar, Kamera, Statistik Lengkap, Laporan HTML, Edukasi.")
+st.title("🌺 Aplikasi CNN: Deteksi Bunga Layu vs Tidak Layu")
+st.caption("Fitur: Batch Gambar, ZIP, Simulator, Kamera, Perbandingan, Analisis Warna & Heatmap, Statistik Lengkap, Laporan HTML, Edukasi.")
 
 if len(df) > 0:
     total_data = len(df)
     jml_layu = int(df["_is_layu"].sum())
     jml_tidak = total_data - jml_layu
-    m1, m2, m3, m4 = st.columns(4)
+    m1, m2, m3, m4, m5 = st.columns(5)
     m1.metric("📦 Total Baris", f"{total_data:,}")
     m2.metric("🥀 Layu", f"{jml_layu:,}", f"{jml_layu/total_data*100:.1f}%")
     m3.metric("🌿 Tidak Layu", f"{jml_tidak:,}", f"{jml_tidak/total_data*100:.1f}%")
     m4.metric("🌸 Jenis Bunga", f"{df['_jenis_bunga'].nunique()}")
+    if "skor_segar" in df.columns:
+        m5.metric("✨ Rata2 Skor Segar", f"{df['skor_segar'].mean():.3f}")
+    else:
+        m5.metric("⚖️ Rasio Minoritas", f"{min(jml_layu/total_data*100, jml_tidak/total_data*100):.1f}%")
 
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+st.divider()
+
+tab_deteksi, tab_statistik, tab_laporan, tab_edukasi, tab_model = st.tabs([
     "🔍 Deteksi & Simulator",
     "📊 Statistik",
-    "📋 Data 40.000",
     "📄 Laporan UAS",
     "💡 Edukasi",
     "🧠 Info Model"
 ])
 
-with tab1:
+with tab_deteksi:
     if "riwayat" not in st.session_state:
         st.session_state["riwayat"] = []
 
@@ -272,7 +279,7 @@ with tab1:
         st.dataframe(rdf, use_container_width=True)
         st.download_button("⬇️ Unduh Riwayat CSV", data=rdf.to_csv(index=False).encode("utf-8"), file_name="riwayat.csv")
 
-with tab2:
+with tab_statistik:
     st.subheader("📊 Statistik & Visualisasi Lengkap")
     if len(df) > 0:
         c1, c2 = st.columns(2)
@@ -304,22 +311,7 @@ with tab2:
         st.write("**Tabel Silang Jenis Bunga vs Kondisi**")
         st.dataframe(pd.crosstab(df["_jenis_bunga"], df["_kondisi"]), use_container_width=True)
 
-with tab3:
-    st.subheader("📋 Jelajahi 40.000 Data")
-    if len(df) > 0:
-        f1, f2, f3 = st.columns(3)
-        with f1: pk = st.selectbox("Kondisi:", ["Semua"] + sorted(df["_kondisi"].unique().tolist()))
-        with f2: pb = st.selectbox("Jenis Bunga:", ["Semua"] + sorted(df["_jenis_bunga"].unique().tolist()))
-        with f3: cari = st.text_input("Cari:")
-        dt = df.copy()
-        if pk != "Semua": dt = dt[dt["_kondisi"] == pk]
-        if pb != "Semua": dt = dt[dt["_jenis_bunga"] == pb]
-        if cari: dt = dt[dt.astype(str).apply(lambda r: cari.lower() in " ".join(r).lower(), axis=1)]
-        st.write(f"Menampilkan **{len(dt):,}** dari **{len(df):,}** baris")
-        st.dataframe(dt.head(st.slider("Tampil:", 10, 200, 30)), use_container_width=True)
-        st.download_button("⬇️ Unduh CSV Filter", data=dt.to_csv(index=False).encode("utf-8"), file_name="filter.csv")
-
-with tab4:
+with tab_laporan:
     st.subheader("📄 Generator Laporan UAS (HTML/PDF)")
     nama = st.text_input("Nama:", "Latania Aulia Khairani")
     nim = st.text_input("NIM:", "2602914")
@@ -340,7 +332,7 @@ with tab4:
         rep += "</table></body></html>"
         st.download_button("⬇️ Unduh Laporan HTML", data=rep.encode("utf-8"), file_name="laporan_uas.html", mime="text/html")
 
-with tab5:
+with tab_edukasi:
     st.subheader("💡 Panduan & Kalkulator")
     panduan = {
         "Rose (Mawar)": "Suka matahari 6 jam/hari, siram pagi/sore.",
@@ -362,6 +354,6 @@ with tab5:
         elif g1 or g2: st.warning("Kemungkinan Stres/Nutrisi kurang.")
         else: st.success("Tanaman tampak sehat.")
 
-with tab6:
+with tab_model:
     st.subheader("🧠 Info Model CNN")
-    st.write(f"- Input: {UKURAN_GAMBAR[0]}x{UKURAN_GAMBAR[1]} RGB\n- Tipe Model: {model_bundle['tipe'].upper()}\n- Kelas: layu vs tidak_layu\n- Dataset: 40.000 baris") 
+    st.write(f"- Input: {UKURAN_GAMBAR[0]}x{UKURAN_GAMBAR[1]} RGB\n- Tipe Model: {model_bundle['tipe'].upper()}\n- Kelas: layu vs tidak_layu\n- Dataset: 40.000 baris")
